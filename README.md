@@ -1,10 +1,9 @@
 # Chicago Food Inspections
 
-The **final version** contains executed data-quality analysis, exploratory figures, and the team's Modeling Plan. Phase 2 experiments are in `temporal_modeling.ipynb`. Run All from the repository root, or run `python temporal_modeling.py` offline after installing the requirements. The experiments read the tracked ZIP directly and verify its CSV checksum.
+[Final notebook](data_analysis_final_version.ipynb) is the main entry point. It follows the fixed snapshot through data quality, EDA, feature engineering, model training, temporal validation, and optional prediction export.
 
-- [Final version](data_analysis_final_version.ipynb): the submission notebook, with complete findings, limitations, and modelling implications.
-- [Chinese working notebook](data_analysis_final_中文版.ipynb): the retained discussion version, including the team's Modeling Plan.
-- [Data snapshot](data/food_inspections_snapshot.zip) and [metadata](data/snapshot_metadata.json): the fixed data used to reproduce the analysis.
+- [Chinese working notebook](data_analysis_final_中文版.ipynb) retains the team's earlier discussion and modelling plan.
+- [Data snapshot](data/food_inspections_snapshot.zip) and [metadata](data/snapshot_metadata.json) identify the fixed input used to reproduce the analysis.
 
 ## Data and Definitions
 
@@ -14,7 +13,7 @@ The source is [Chicago Food Inspections](https://data.cityofchicago.org/Health-H
 - Identity-based EDA uses valid license, normalized address, DBA, and AKA as an establishment proxy. This is not a verified business identity.
 - Historical EDA uses dates strictly before each current inspection; same-day records do not borrow outcomes from one another. Current `Violations` and its derived features are excluded from predictors.
 - EDA includes 2026. These explored records cannot be described as a completely unseen final test. Associations are not evidence of causality or validated predictive gains.
-- The team's Modeling Plan proposes valid `License #` as the primary history key, whereas the EDA uses the more conservative composite proxy. Phase 2 follows the Modeling Plan and matches history by valid license only.
+- The team's Modeling Plan proposes valid `License #` as the primary history key, whereas the EDA uses the more conservative composite proxy. The main models match history by valid license. M9 tests a license-and-address match.
 
 ## Notebook Sections
 
@@ -28,7 +27,10 @@ The source is [Chicago Food Inspections](https://data.cityofchicago.org/Health-H
 | 3.4 Temporal Change | Present annual counts and monthly volume/rates, discuss the 2018 reform and pandemic context, and motivate temporal validation. |
 | 3.5 Inspection History | Examine historical failure rates, previous outcomes alongside current inspection processes, and inspection intervals. |
 | 3.6 Spatial Distribution | Compare establishment coverage, inspection-weighted rates, and equal-proxy rates; propose testing coordinates beyond ZIP. |
-| 4. Modeling Plan | Define the target, Logistic Regression baseline, historical features, temporal validation, feature ablation, and Macro-F1 evaluation. |
+| 4. Model Inputs | Connect EDA findings to the target, eligibility rules, and feature groups. |
+| 5. Train and Compare Models | Fit 25 configurations using calendar-year folds and earlier out-of-time predictions for threshold selection. |
+| 6. Validation Results | Compare Macro-F1, Fail precision and recall, confusion counts, and history subgroups. |
+| 7. Conclusion and Prediction Export | Summarize the development results and optionally score the course-provided unlabeled CSV with a locked configuration. |
 
 ## Figure Register
 
@@ -58,14 +60,17 @@ Use Python 3.12 and run these commands from the repository root:
 
 ```bash
 python -m pip install -r requirements.txt
-python -m zipfile -e data/food_inspections_snapshot.zip data/
 jupyter lab
 ```
 
-Open `data_analysis_final_version.ipynb`, select a Python kernel, and run all cells. It reads the extracted CSV through a relative path and does not download live data. Extraction requires approximately 206 MiB. The metadata includes the original CSV SHA-256; a fresh portal download may contain revised records and produce different results.
+Open `data_analysis_final_version.ipynb`, select a Python kernel, and run all cells
+from the repository root. Both EDA and training read the tracked ZIP directly.
+Model training verifies the original CSV SHA-256. `RETRAIN = True` runs the complete
+sweep and can take several minutes. Use `RETRAIN = False` to read the committed
+results in `lab8_results.json.gz` and rerun the result tables and figures.
 
-The final version has 56 executed code cells and 11 numbered figures. Its numerical analysis and figures are retained from the Chinese working notebook; narrative and the interval sample-size note are translated. HTML previews and supporting research files remain local and are not included in this repository.
-
+The final notebook retains the 11 EDA figures and adds two modeling figures.
+The other notebooks record earlier experiment rounds and can be read independently.
 
 ## Workbench experiment plan
 
