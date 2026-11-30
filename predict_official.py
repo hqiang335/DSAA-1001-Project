@@ -1,5 +1,6 @@
 """Score the course-provided unlabeled CSV with a previously locked configuration."""
 import argparse
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -53,16 +54,49 @@ def predict(test_path, model, threshold):
     return pd.DataFrame({"Inspection ID": rows["Inspection ID"], "pred_fail": (p >= threshold).astype(int)})
 
 
+def predict_locked(test_path, lock):
+    from final_features import inputs, normalize_identity
+    from final_optimization import Config, collect_row, fit, score_fit
+
+    test = normalize_identity(read_test(test_path))
+    history = normalize_identity(read_snapshot(end=TEST_START))
+    if test["Inspection ID"].isin(history["Inspection ID"]).any():
+        raise ValueError("Official test IDs overlap the training snapshot")
+    parameters = lock["configuration"]
+    if parameters["algorithm"] != "LightGBM" or parameters["identity"] != "license":
+        raise ValueError("Expected a locked single-model license-level configuration")
+    config = Config(tuple(parameters["features"]), tau=parameters["tau"],
+                    weighting=parameters["weighting"], params=parameters["params"])
+    decision = lock["threshold"]
+    if isinstance(decision, list):
+        decision = tuple(decision)
+    train = inputs(history, history.dropna(subset=["y"]))
+    rows = inputs(history, test)
+    with threadpool_limits(limits=2):
+        probabilities = score_fit(fit(config, train, TEST_START), config, rows)
+    prediction = collect_row(rows, probabilities, decision)["prediction"]
+    return pd.DataFrame({"Inspection ID": test["Inspection ID"], "pred_fail": prediction})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("test_csv", type=Path)
-    parser.add_argument("--model", choices=FINAL_MODELS, required=True)
-    parser.add_argument("--threshold", type=float, required=True)
+    parser.add_argument("--model", choices=FINAL_MODELS)
+    parser.add_argument("--lock", type=Path, help="Use a saved final_model.json")
+    parser.add_argument("--threshold", type=float)
     parser.add_argument("--output", type=Path, default=Path("predictions.csv"))
     args = parser.parse_args()
     if args.test_csv.resolve() == args.output.resolve():
         parser.error("Output must differ from input")
-    predict(args.test_csv, args.model, args.threshold).to_csv(args.output, index=False)
+    if args.lock:
+        if args.model is not None or args.threshold is not None:
+            parser.error("Use either the locked configuration or an explicit model and threshold")
+        result = predict_locked(args.test_csv, json.loads(args.lock.read_text()))
+    else:
+        if args.model is None or args.threshold is None:
+            parser.error("Provide --lock or both --model and --threshold")
+        result = predict(args.test_csv, args.model, args.threshold)
+    result.to_csv(args.output, index=False)
 
 
 if __name__ == "__main__":

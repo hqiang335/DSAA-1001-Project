@@ -213,7 +213,7 @@ def as_validation(val, probabilities):
 
 
 def experiment_folds(frame, periods, *, plan=PLAN, predictive=model_probabilities,
-                     select_threshold=best_threshold, record_default=False):
+                     select_threshold=best_threshold, record_default=False, record_predictions=None):
     earlier = {key: [] for key in plan}
     results = []
     for fold, cutoff, end in periods:
@@ -282,6 +282,8 @@ def experiment_folds(frame, periods, *, plan=PLAN, predictive=model_probabilitie
                 extras["cold_threshold"] = .5
             if record_default and len(prior):
                 extras["default_metrics"] = metrics(data, .5)
+            if record_predictions is not None:
+                record_predictions(code, fold, val, data, threshold_by_row)
             results.append(dict(code=code, fold=fold, train_start=start,
                                 train_end=str((pd.Timestamp(cutoff) - pd.Timedelta(days=1)).date()),
                                 val_start=cutoff, val_end=str((pd.Timestamp(end) - pd.Timedelta(days=1)).date()),

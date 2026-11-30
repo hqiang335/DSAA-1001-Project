@@ -14,3 +14,8 @@ visualizations, and the CSV-only inference entry point.
 
 Codex consolidated the English EDA and modeling workflows into the final notebook
 and checked the data-to-validation run.
+
+Codex implemented and validated the final 28-day backtests, paired establishment
+Bootstrap, recent-history features, training-only optimization, model explanations,
+and locked prediction export. It also consolidated the evidence in the notebook,
+workbench, and Commissioner brief.

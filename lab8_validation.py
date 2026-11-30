@@ -122,7 +122,7 @@ def calibration_curve(data):
             for t, m, p, r in zip(threshold_grid, macro, precision, recall)}
 
 
-def run():
+def run(*, record_predictions=None):
     periods = [(str(year), f"{year}-01-01", f"{year+1}-01-01") for year in range(2022, 2026)]
     curves = {}
     prior = {code: [] for code in CURVE_RUNS}
@@ -140,16 +140,37 @@ def run():
     frame = snapshot()
     with threadpool_limits(limits=2):
         folds = experiment_folds(frame, periods, plan=CONFIGS, predictive=predict,
-                                 select_threshold=select_threshold, record_default=True)
+                                 select_threshold=select_threshold, record_default=True,
+                                 record_predictions=record_predictions)
     return {"protocol": "annual-past-only-threshold-v3",
             "folds": [fold for fold in folds if fold["fold"] != "2022"], "curves": curves}
+
+
+def run_with_oof(path):
+    """Export row-level predictions for every initial configuration."""
+    with gzip.open(path, "wt", encoding="utf-8", newline="") as file:
+        def capture(code, fold, val, data, thresholds):
+            threshold = pd.Series(thresholds, index=val.index)
+            rows = pd.DataFrame({
+                "inspection_id": val["Inspection ID"], "date": val["date"],
+                "establishment": val["license"].astype("string").fillna("missing:" + val["Inspection ID"]),
+                "fold": fold, "model": code, "y": data["y"].astype(int),
+                "probability": data["probability"], "threshold": threshold,
+                "prediction": data["probability"].ge(threshold).astype(int),
+                "has_history": data["has_history"], "reinspection": data["reinspection"].astype(int),
+            })
+            rows.to_csv(file, header=code == "D0" and fold == "2022", index=False, float_format="%.17g")
+
+        return run(record_predictions=capture)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("lab8_results.json.gz"))
+    parser.add_argument("--oof", type=Path, help="Export original row-level predictions as CSV.gz")
     args = parser.parse_args()
-    payload = json.dumps(run(), default=np.generic.item, allow_nan=False,
+    report = run_with_oof(args.oof) if args.oof else run()
+    payload = json.dumps(report, default=np.generic.item, allow_nan=False,
                          separators=(",", ":")).encode("utf-8")
     args.output.write_bytes(gzip.compress(payload, mtime=0))
 

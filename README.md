@@ -1,6 +1,6 @@
 # Chicago Food Inspections
 
-[Final notebook](data_analysis_final_version.ipynb) is the main entry point. It follows the fixed snapshot through data quality, EDA, feature engineering, model training, temporal validation, and optional prediction export.
+[Final notebook](data_analysis_final_version.ipynb) is the main entry point. It follows the fixed snapshot through data quality, EDA, feature engineering, model training, temporal validation, model selection, and optional prediction export.
 
 - [Chinese working notebook](data_analysis_final_中文版.ipynb) retains the team's earlier discussion and modelling plan.
 - [Data snapshot](data/food_inspections_snapshot.zip) and [metadata](data/snapshot_metadata.json) identify the fixed input used to reproduce the analysis.
@@ -30,7 +30,9 @@ The source is [Chicago Food Inspections](https://data.cityofchicago.org/Health-H
 | 4. Model Inputs | Connect EDA findings to the target, eligibility rules, and feature groups. |
 | 5. Train and Compare Models | Fit 25 configurations using calendar-year folds and earlier out-of-time predictions for threshold selection. |
 | 6. Validation Results | Compare Macro-F1, Fail precision and recall, confusion counts, and history subgroups. |
-| 7. Conclusion and Prediction Export | Summarize the development results and optionally score the course-provided unlabeled CSV with a locked configuration. |
+| 7–8. Short-Window Backtests and Bootstrap | Compare nine 28-day windows and quantify the paired differences from M4. |
+| 9–10. Optimization and Feature Evidence | Evaluate recent history, process thresholds, class imbalance, decay weights, tuning, ablations, permutation, and TreeSHAP. |
+| 11–12. Holdout and Prediction Export | Review the 2026 holdout and score the course-provided unlabeled CSV with the frozen configuration. |
 
 ## Figure Register
 
@@ -69,7 +71,7 @@ Model training verifies the original CSV SHA-256. `RETRAIN = True` runs the comp
 sweep and can take several minutes. Use `RETRAIN = False` to read the committed
 results in `lab8_results.json.gz` and rerun the result tables and figures.
 
-The final notebook retains the 11 EDA figures and adds two modeling figures.
+The final notebook retains the 11 EDA figures and presents the model evidence alongside them.
 The other notebooks record earlier experiment rounds and can be read independently.
 
 ## Workbench experiment plan
@@ -113,3 +115,28 @@ Supply the already locked model ID and threshold from validation. The script
 checks the official date window and unique IDs, rejects a Results column, and
 writes `Inspection ID,pred_fail` in input order. The bundled permitted snapshot
 ends on October 9, 2026.
+
+
+## Final evidence and frozen predictions
+
+- [Commissioner Analysis Brief](ANALYSIS_BRIEF.md) summarizes the decision, evidence, and limits.
+- `final_model.json` records the model and threshold frozen before opening the local 2026 holdout.
+- `final_evidence_public.json` contains aggregate validation metrics, tuning results,
+  weights, Bootstrap intervals, and binned attributions for offline review. Detailed row-level
+  evidence is available in the evidence bundle or through a local rerun.
+- `python final_optimization.py --output final_run` recomputes the final evidence offline
+  and writes the row-level annual, 28-day, and holdout predictions, Bootstrap samples,
+  and full TreeSHAP plotting data. `python lab8_validation.py --oof original_oof.csv.gz --output original_results.json.gz`
+  reproduces and exports the original 25 configurations. The default original output remains unchanged
+  when an explicit new output path is supplied.
+
+Generate official output with the teacher's unlabeled input and the frozen configuration:
+
+```bash
+python predict_official.py TEST.csv --lock final_model.json --output predictions.csv
+```
+
+The snapshot spans inspections through October 9. The October 31–November 27
+official inputs and predictions are handled separately. The local July 1–October 9
+holdout was excluded from model fitting and selection until the final model was frozen.
+The earlier full-snapshot EDA included descriptive aggregates from 2026.

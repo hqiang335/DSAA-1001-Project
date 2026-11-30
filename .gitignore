@@ -10,3 +10,6 @@ data_analysis_final_中文版_阅读版.html
 # Supporting research stays local
 docs/
 supplementary/
+
+final_run/
+predictions.csv
