@@ -19,3 +19,8 @@ Codex implemented and validated the final 28-day backtests, paired establishment
 Bootstrap, recent-history features, training-only optimization, model explanations,
 and locked prediction export. It also consolidated the evidence in the notebook,
 workbench, and Commissioner brief.
+
+Codex assembled the Canvas-ready `Group09_final.ipynb`, retaining executed EDA
+figures and making the baseline, named model definitions, class-imbalance tests,
+feature evidence, held-out scores, and prediction export readable in one file.
+It also audited reproduction from the tracked snapshot and course test input.

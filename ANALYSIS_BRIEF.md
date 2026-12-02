@@ -29,4 +29,4 @@ Recall on reinspection was 0.0%, compared with 47.1% for other inspections. A pr
 
 The final evaluation window was reserved for scoring after model and threshold selection. Earlier EDA described some 2026 outcomes. The fixed training snapshot ends October 9, and the official unlabeled test period is separate.
 
-[Reproducible notebook](data_analysis_final_version.ipynb) · [Frozen configuration](final_model.json)
+[Final notebook](Group09_final.ipynb) · [Frozen configuration](final_model.json)
