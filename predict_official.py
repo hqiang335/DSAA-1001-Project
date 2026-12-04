@@ -91,7 +91,14 @@ def main():
     if args.lock:
         if args.model is not None or args.threshold is not None:
             parser.error("Use either the locked configuration or an explicit model and threshold")
-        result = predict_locked(args.test_csv, json.loads(args.lock.read_text()))
+        lock = json.loads(args.lock.read_text())
+        if lock.get("protocol") == "rolling-quarter-2026h1-v1":
+            from rolling_revision import candidate_from_lock, export_predictions, load_history
+
+            candidate, threshold = candidate_from_lock(lock)
+            export_predictions(load_history(), candidate, threshold, args.test_csv, args.output)
+            return
+        result = predict_locked(args.test_csv, lock)
     else:
         if args.model is None or args.threshold is None:
             parser.error("Provide --lock or both --model and --threshold")

@@ -1,0 +1,71 @@
+{
+  "protocol": "rolling-quarter-2026h1-v1",
+  "decision": "full_history",
+  "candidate": "full_history",
+  "policy": "global",
+  "threshold": 0.29,
+  "configuration": {
+    "label": "Add process and timing (reference)",
+    "family": "Feature development",
+    "features": [
+      "Inspection Type",
+      "Facility Type",
+      "Risk",
+      "previous_result",
+      "process_x_previous",
+      "visits",
+      "fails",
+      "judged",
+      "has_history",
+      "raw_rate",
+      "smoothed_rate",
+      "days_since_visit",
+      "days_since_fail"
+    ],
+    "estimator": "LightGBM",
+    "variant": null,
+    "fail_weight": 1.0,
+    "reinspection_weight": 1.0,
+    "weighting": "uniform",
+    "tau": null,
+    "params": null,
+    "lightgbm_configuration": {
+      "features": [
+        "Inspection Type",
+        "Facility Type",
+        "Risk",
+        "previous_result",
+        "process_x_previous",
+        "visits",
+        "fails",
+        "judged",
+        "has_history",
+        "raw_rate",
+        "smoothed_rate",
+        "days_since_visit",
+        "days_since_fail"
+      ],
+      "tau": null,
+      "weighting": "uniform",
+      "identity": "license",
+      "params": {
+        "n_estimators": 220,
+        "learning_rate": 0.05,
+        "num_leaves": 15,
+        "min_child_samples": 40,
+        "reg_lambda": 1,
+        "random_state": 42,
+        "n_jobs": 2,
+        "verbosity": -1,
+        "deterministic": true,
+        "force_col_wise": true
+      },
+      "algorithm": "LightGBM",
+      "seed": 42
+    }
+  },
+  "calibration_start": "2022-01-01",
+  "calibration_end_exclusive": "2026-07-01",
+  "calibration_rows": 69311,
+  "selection_rule": "Promote only a model gaining \u22650.002 mean Macro-F1 in quarterly and 28-day validation, with paired 95% lower bounds above zero in both, with neither worst window down by more than 0.002 and non-reinspection Fail recall down by at most 1 percentage point in quarterly validation. Among eligible models, use short-window then quarterly mean, then fewer features. Recall-constrained thresholds are sensitivity checks."
+}

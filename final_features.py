@@ -13,6 +13,8 @@ PROCESS_RECENT = [f"year_{group}_{stat}" for group in ("routine", "reinspection"
                   for stat in ("visits", "judged", "fail_rate")]
 TAUS = (180, 365, 730)
 RECHECK_RE = r"\bre[\s-]*inspection\b"
+RECHECK_HISTORY = ["year_reinspection_fails", "reinspection_failure_streak",
+                   "days_since_failed_reinspection"]
 
 
 def normalize_identity(frame):
@@ -33,9 +35,11 @@ def interval_count(cumulative, lo, hi):
     return cumulative[hi] - cumulative[lo]
 
 
-def recent_history(source, targets):
+def recent_history(source, targets, *, recheck_history=False):
     """Pool same-day results and use a proportional boundary day for last-K counts."""
     fields = RECENT + TRANSITION + PROCESS_RECENT + [f"decay_rate_{t}" for t in TAUS]
+    if recheck_history:
+        fields += RECHECK_HISTORY
     values = np.full((len(targets), len(fields)), np.nan)
     previous = np.full(len(targets), "no_history", dtype=object)
     field = {name: j for j, name in enumerate(fields)}
@@ -101,6 +105,21 @@ def recent_history(source, targets):
             values[rows, field[f"year_{name}_fail_rate"]] = (
                 (totals[:, start + 2] + 5 * bg) / (totals[:, start + 1] + 5)
             )
+        if recheck_history:
+            values[rows, field["year_reinspection_fails"]] = totals[:, 8]
+            judged = n[:, 7] > 0
+            judged_dates = dates[judged]
+            failed = n[judged, 7] == n[judged, 8]
+            positions = np.arange(len(judged_dates))
+            last_break = np.maximum.accumulate(np.where(failed, -1, positions))
+            streak = np.r_[0, positions - last_break]
+            at = np.searchsorted(judged_dates, current, side="left")
+            values[rows, field["reinspection_failure_streak"]] = streak[at]
+            failed_dates = dates[n[:, 8] > 0]
+            last_fail = np.searchsorted(failed_dates, current, side="left") - 1
+            has_fail = last_fail >= 0
+            values[rows[has_fail], field["days_since_failed_reinspection"]] = (
+                current[has_fail] - failed_dates[last_fail[has_fail]])
         for tau in TAUS:
             weights = np.exp((dates - dates[-1]) / tau)
             weighted = np.vstack([np.zeros(2), (n[:, 1:3] * weights[:, None]).cumsum(axis=0)])
@@ -111,6 +130,8 @@ def recent_history(source, targets):
     no_history = targets["has_history"].eq(0)
     counts = [name for name in fields if name.endswith(("_visits", "_judged", "_support", "_fails"))]
     extra.loc[no_history, counts] = 0
+    if recheck_history:
+        extra.loc[no_history, "reinspection_failure_streak"] = 0
     extra["previous_type"] = previous
     extra["type_transition"] = extra["previous_type"] + " | " + targets["Inspection Type"]
     extra["fail_to_reinspection_days"] = targets["days_since_visit"].where(
@@ -128,6 +149,6 @@ def base_features(source, targets, *, identity="license"):
     return result
 
 
-def inputs(source, targets, *, extended=True):
+def inputs(source, targets, *, extended=True, recheck_history=False):
     base = base_features(source, targets)
-    return recent_history(source, base) if extended else base
+    return recent_history(source, base, recheck_history=recheck_history) if extended else base

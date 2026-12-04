@@ -24,3 +24,8 @@ Codex assembled the Canvas-ready `Group09_final.ipynb`, retaining executed EDA
 figures and making the baseline, named model definitions, class-imbalance tests,
 feature evidence, held-out scores, and prediction export readable in one file.
 It also audited reproduction from the tracked snapshot and course test input.
+
+Codex revised the notebook's narrative and figures, implemented the quarterly and
+28-day validation protocol, ran the shared candidate comparisons, and verified
+the locked retrospective replay and official CSV export. The revision uses only
+the permitted historical snapshot for development.

@@ -100,7 +100,7 @@ def encode(frame, names, categorical, encoder):
     return pd.DataFrame(columns, index=frame.index)[list(names)]
 
 
-def fit(config, train, cutoff, validation=None):
+def fit(config, train, cutoff, validation=None, *, sample_weight=None):
     category = [key for key in config.features if key in CATEGORICAL]
     encoder = OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1,
                              min_frequency=30, max_categories=64).fit(train[category])
@@ -111,7 +111,9 @@ def fit(config, train, cutoff, validation=None):
         x_val = encode(validation, config.features, category, encoder)
         options = {"eval_set": [(x_val, validation["y"].astype(int))],
                    "eval_metric": "binary_logloss", "callbacks": [early_stopping(30, verbose=False)]}
-    model.fit(x_train, train["y"].astype(int), sample_weight=weights_for(config, train, cutoff),
+    if sample_weight is None:
+        sample_weight = weights_for(config, train, cutoff)
+    model.fit(x_train, train["y"].astype(int), sample_weight=sample_weight,
               categorical_feature=category, **options)
     return model, encoder, category
 
