@@ -2,14 +2,15 @@
   "protocol": "rolling-quarter-2026h1-v1",
   "input_hashes": {
     "rolling_revision.py": "4c5a741a232f835319575e0ae8c420c7b97c1713ef0d2f4ca3941aaa740147c7",
-    "rolling_analysis.py": "a6081941b8e34446d11a8e535264e9b84827e062a416a50edea1641df2aef773",
-    "temporal_modeling.py": "8547e9f74229b08bf3972fdeb56aef684ab75e739676931236b5c73e3584c366",
+    "rolling_analysis.py": "7537ff019dccc8aa5bbb6b17180b05176326b1c6b6c87bb029780500127427f3",
+    "temporal_modeling.py": "f7bb0425f0bf56b6311691b7d01942e774f3f6da7a1ba1b8769f1076993f0acf",
     "final_features.py": "32b908bf81b22d6ab791e399a9fb34f01efd23dafd210204c72314ad217115ce",
     "final_optimization.py": "c76ee6e7d9bf8bd968e0cf75a5a3f84446c33f62237956b4123b01a1aa1fe373",
     "experiment_plan.py": "1bc76f6bba0443d93e9a10ab173d0551bbfb4d9cc296c5f08b34657566f9de53",
     "lab8_validation.py": "11ac406b35a81d3657b37d15f8f18800aa870a7a3b301882a1d4859977306645",
-    "data/snapshot_metadata.json": "fadc61d78b20f990d416d7f1a746ee3d7a9f9b331dacc66ee12487100c11d3d4",
-    "final_evidence_public.json": "bdbb3b2f9bff80e7c24ceda73b91ab7b3df098e29382f0b4dc9d38fd91f811cc"
+    "snapshot_io.py": "2eaaf59121d39366239ed4cbd9452d174eb5f05a4424d4f81f113e21d2221de9",
+    "final_evidence_public.json": "bdbb3b2f9bff80e7c24ceda73b91ab7b3df098e29382f0b4dc9d38fd91f811cc",
+    "data/snapshot_metadata.json": "fadc61d78b20f990d416d7f1a746ee3d7a9f9b331dacc66ee12487100c11d3d4"
   },
   "lock": {
     "protocol": "rolling-quarter-2026h1-v1",

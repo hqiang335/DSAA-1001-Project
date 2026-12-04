@@ -16,6 +16,7 @@ from rolling_revision import (
     load_history, partition, policy_threshold, score_windows, summarize, to_json, training_features,
 )
 from temporal_modeling import metrics
+from snapshot_io import metadata_path
 
 DECISION_RULE = (
     "Promote only a model gaining ≥0.002 mean Macro-F1 in quarterly and 28-day validation, "
@@ -156,10 +157,13 @@ def explain_selected(frame, training, specs, choices, oof, selected):
 
 
 def review_fingerprint():
-    inputs = ["rolling_revision.py", "rolling_analysis.py", "temporal_modeling.py",
-              "final_features.py", "final_optimization.py", "experiment_plan.py", "lab8_validation.py",
-              "data/snapshot_metadata.json", "final_evidence_public.json"]
-    return {name: sha256((HERE / name).read_bytes()).hexdigest() for name in inputs}
+    names = ["rolling_revision.py", "rolling_analysis.py", "temporal_modeling.py",
+             "final_features.py", "final_optimization.py", "experiment_plan.py", "lab8_validation.py",
+             "snapshot_io.py", "final_evidence_public.json"]
+    inputs = {name: HERE / name for name in names}
+    inputs["data/snapshot_metadata.json"] = metadata_path(HERE / "data")
+    return {name: sha256(path.read_text(encoding="utf-8").encode("utf-8")).hexdigest()
+            for name, path in inputs.items()}
 
 
 def load_report(path):

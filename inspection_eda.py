@@ -1,7 +1,4 @@
 """Compact, reproducible descriptive analysis of the frozen Chicago snapshot."""
-import json
-from zipfile import ZipFile
-
 import matplotlib.pyplot as plt
 from matplotlib.colors import LogNorm, ListedColormap
 from matplotlib.patches import Patch
@@ -10,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from final_features import RECHECK_RE
+from snapshot_io import read_historical_csv
 
 BLUE, ORANGE = "#3276A5", "#C76C30"
 BINARY = {"FAIL": 1, "PASS": 0, "PASS W/ CONDITIONS": 0}
@@ -22,11 +20,7 @@ MIXED_NAMES = (r"\b(?:BP|SHELL|CITGO|MOBIL|BASKIN|RANGER|SNAPPY|TCBY|JETBOX|JET 
 
 
 def load_eda(root):
-    directory = root / "data"
-    info = json.loads((directory / "snapshot_metadata.json").read_text())
-    with ZipFile(directory / "food_inspections_snapshot.zip") as archive:
-        with archive.open(info["csv_file"]) as source:
-            raw = pd.read_csv(source, dtype="string")
+    raw, info = read_historical_csv(root / "data")
     df = raw.copy()
     for column in df:
         df[column] = df[column].str.strip().replace("", pd.NA)

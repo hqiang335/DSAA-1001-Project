@@ -1,8 +1,6 @@
 """Offline Phase 2 experiments for the frozen Chicago inspection snapshot."""
-from hashlib import sha256
 import json
 from pathlib import Path
-from zipfile import ZipFile
 
 import numpy as np
 import pandas as pd
@@ -14,6 +12,8 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 from threadpoolctl import threadpool_limits
 
+from snapshot_io import read_historical_csv
+
 CONTEXT = ["Inspection Type", "Facility Type", "Risk"]
 HISTORY = ["visits", "fails", "judged", "smoothed_rate", "has_history"]
 TIMING = ["days_since_visit", "days_since_fail"]
@@ -23,20 +23,8 @@ THRESHOLDS = np.arange(10, 61, 2) / 100
 
 
 def read_snapshot(*, extra_columns=(), end="2026-07-01"):
-    metadata = json.loads(Path("data/snapshot_metadata.json").read_text())
     columns = CONTEXT + ["Inspection ID", "Inspection Date", "License #", "Results"] + list(extra_columns)
-    with ZipFile("data/food_inspections_snapshot.zip") as archive:
-        name = metadata["csv_file"]
-        with archive.open(name) as raw:
-            digest = sha256()
-            for block in iter(lambda: raw.read(2**20), b""):
-                digest.update(block)
-        if digest.hexdigest() != metadata["csv_sha256"]:
-            raise ValueError("Snapshot checksum differs from the project metadata")
-        with archive.open(name) as raw:
-            frame = pd.read_csv(raw, usecols=columns, dtype="string")
-    if len(frame) != metadata["row_count"]:
-        raise ValueError("Snapshot row count differs from the project metadata")
+    frame, _ = read_historical_csv(Path("data"), usecols=columns)
     frame["date"] = pd.to_datetime(frame["Inspection Date"], format="%m/%d/%Y")
     frame = frame.loc[frame["date"].lt(end)].drop_duplicates()
     if frame["Inspection ID"].isna().any() or frame["Inspection ID"].duplicated().any():
